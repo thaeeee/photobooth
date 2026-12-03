@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mon photobooth </title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            min-height: 100vh;
+            margin: 0;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        .main-header {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .main-header h1 {
+            margin: 0;
+            color: #333;
+            font-size: 20px;
+        }
+
+        .main-header p {
+            margin: 3px 0 0 0;
+            font-size: 12px;
+            color: #666;
+            font-weight: bold;
+        }
+
+        .photobooth-container {
+            position: relative;
+            width: 100%;
+            max-width: 320px;
+            margin-bottom: 10px;
+            padding: 20px;
+            padding-bottom: 70px; 
+            box-sizing: border-box;
+            background-color: #F7D2F4;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        video {
+            transform: scaleX(-1);
+            width: 100%;
+            border-radius: 8px;
+            background-color: #000;
+            display: block;
+        }
+
+        .canvas-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 10px;
+            gap: 10px;
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            width: 100%;
+            max-width: 320px;
+            box-sizing: border-box;
+        }
+
+        canvas {
+            display: none;
+        }
+
+        .preview-wrapper {
+            text-align: center;
+            width: 100%;
+        }
+
+        .photo-result-img {
+            width: 100%;
+            max-width: 180px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+            display: block;
+            margin: 0 auto 5px auto;
+        }
+
+        .print-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .print-controls input[type="range"] {
+            cursor: pointer;
+            width: 120px;
+        }
+
+        #countdown {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 60px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 0 4px 10px rgba(0, 0, 0, 0.8);
+            display: none;
+            z-index: 10;
+        }
+
+        .controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+            width: 100%;
+            max-width: 340px;
+        }
+
+        .control-box {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: white;
+            padding: 6px 10px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            font-size: 12px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        input[type="text"] {
+            border: 1px solid #ccc;
+            padding: 4px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+            width: 100px;
+        }
+
+        input[type="color"] {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            cursor: pointer;
+            padding: 0;
+            border: none;
+            background: none;
+        }
+
+        select {
+            padding: 4px 6px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        button {
+            background-color: #F7D2F4;
+            color: #5a3d58;
+            border: none;
+            padding: 10px 16px;
+            font-size: 13px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        button:hover {
+            background-color: #eabde6;
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            background-color: #ccc;
+            color: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .print-header-signature {
+            display: none;
+        }
+
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printArea, #printArea * {
+                visibility: visible;
+            }
+            #printArea {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+            }
+            .print-controls {
+                display: none !important;
+            }
+            .print-header-signature {
+                display: block !important;
+                font-size: 14px;
+                font-weight: bold;
+                color: #333;
+                margin-bottom: 10px;
+                text-align: center;
+            }
+            .print-footer-signature {
+                display: block !important;
+                margin-top: 15px;
+                font-size: 12px;
+                font-weight: bold;
+                color: #333;
+            }
+        }
+        
+        .print-footer-signature {
+            display: block;
+            font-size: 12px;
+            font-weight: bold;
+            color: #666;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="main-header">
+        <h1>Mon Photobooth</h1>
+        <p>Réalisé par 💋Thaé💋</p>
+    </div>
+
+    <div class="photobooth-container" id="boothContainer">
+        <video id="webcam" autoplay playsinline></video>
+        <div id="countdown">3</div>
+    </div>
+
+    <div class="controls">
+        <div class="control-box">
+            <label for="stylePicker">Style :</label>
+            <select id="stylePicker">
+                <option value="solid">Uni</option>
+                <option value="stripes">Rayures</option>
+                <option value="checks">Carreaux</option>
+                <option value="dots">Pois</option>
+            </select>
+        </div>
+        <div class="control-box" id="sizeBox" style="display:none;">
+            <label for="sizePicker">Taille :</label>
+            <select id="sizePicker">
+                <option value="10">Fines</option>
+                <option value="25" selected>Moyennes</option>
+                <option value="50">Grosses</option>
+            </select>
+        </div>
+        <div class="control-box" id="color1Box">
+            <label for="colorPicker1" id="labelColor1">Couleur :</label>
+            <input type="color" id="colorPicker1" value="#F7D2F4">
+        </div>
+        <div class="control-box" id="color2Box" style="display:none;">
+            <label for="colorPicker2">Couleur 2 :</label>
+            <input type="color" id="colorPicker2" value="#ffffff">
+        </div>
+    </div>
+
+    <div class="controls">
+        <div class="control-box">
+            <label for="enableTextCheck">Texte :</label>
+            <input type="checkbox" id="enableTextCheck" style="cursor: pointer; width: 14px; height: 14px;">
+        </div>
+        <div class="control-box text-options" style="display: none;">
+            <label for="customTextInput">Mot :</label>
+            <input type="text" id="customTextInput" placeholder="Texte...">
+        </div>
+        <div class="control-box text-options" style="display: none;">
+            <label for="textColorPicker">Couleur :</label>
+            <input type="color" id="textColorPicker" value="#ffffff">
+        </div>
+        <div class="control-box text-options" style="display: none;">
+            <label for="fontPicker">Police :</label>
+            <select id="fontPicker">
+                <option value="Arial">Arial</option>
+                <option value="Courier New">Courier</option>
+                <option value="Georgia">Georgia</option>
+                <option value="Impact">Impact</option>
+            </select>
+        </div>
+        <div class="control-box text-options" style="display: none;">
+            <label for="elementPicker">Dessin :</label>
+            <select id="elementPicker">
+                <option value="none">Aucun</option>
+                <option value="tree">🎄 Sapin</option>
+                <option value="snowman">☃️ Bonhomme</option>
+                <option value="snowflake">❄️ Flocon</option>
+                <option value="santa">🎅 Père Noël</option>
+                <option value="dog">🐕 Chien</option>
+                <option value="cat">🐈 Chat</option>
+                <option value="cake">🎂 Gâteau</option>
+                <option value="heart">💖 Cœur</option>
+                <option value="star">⭐ Étoile</option>
+                <option value="palm">🏝️ Palmier</option>
+                <option value="flower">💐 Fleurs</option>
+                <option value="lips">💋 Lèvres</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button id="startBtn">Caméra</button>
+        <button id="captureBtn">Créer la bande (4)</button>
+    </div>
+    
+    <div id="resultContainer" class="canvas-container" style="display:none;">
+        <canvas id="photoCanvas"></canvas>
+        
+        <div id="printArea" class="preview-wrapper">
+            <div class="print-header-signature">Mon Photobooth — Réalisé par 💋Thaé💋</div>
+
+            <div class="print-controls">
+                <label for="rangeSize">Taille :</label>
+                <input type="range" id="rangeSize" min="100" max="300" value="160">
+            </div>
+            
+            <div id="livePreviewText" style="font-weight: bold; margin-bottom: 4px; color: #ffffff; text-shadow: 1px 1px 2px rgba(0,0,0,0.8); font-size: 16px; display: none;"></div>
+            
+            <div id="imageWrapper"></div>
+
+            <div class="print-footer-signature">Réalisé par 💋Thaé💋</div>
+        </div>
+
+        <div class="controls">
+            <button id="downloadBtn">Télécharger</button>
+            <button id="printBtn">Imprimer</button>
+        </div>
+    </div>
+
+<script>
+        const video = document.getElementById('webcam');
+        const startBtn = document.getElementById('startBtn');
+        const captureBtn = document.getElementById('captureBtn');
+        const resultContainer = document.getElementById('resultContainer');
+        const canvas = document.getElementById('photoCanvas');
+        const context = canvas.getContext('2d');
+        const imageWrapper = document.getElementById('imageWrapper');
+        const rangeSize = document.getElementById('rangeSize');
+        const colorPicker1 = document.getElementById('colorPicker1');
+        const colorPicker2 = document.getElementById('colorPicker2');
+        const stylePicker = document.getElementById('stylePicker');
+        const sizePicker = document.getElementById('sizePicker');
+        const enableTextCheck = document.getElementById('enableTextCheck');
+        const customTextInput = document.getElementById('customTextInput');
+        const textColorPicker = document.getElementById('textColorPicker');
+        const fontPicker = document.getElementById('fontPicker');
+        const elementPicker = document.getElementById('elementPicker');
+        const livePreviewText = document.getElementById('livePreviewText');
+        const textOptionsElements = document.querySelectorAll('.text-options');
+        const color2Box = document.getElementById('color2Box');
+        const sizeBox = document.getElementById('sizeBox');
+        const labelColor1 = document.getElementById('labelColor1');
+        const boothContainer = document.getElementById('boothContainer');
+        const countdownEl = document.getElementById('countdown');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const printBtn = document.getElementById('printBtn');
+
+        let currentDataUrl = '';
+
+        boothContainer.style.background = colorPicker1.value;
+
+        enableTextCheck.addEventListener('change', (e) => {
+            const isChecked = e.target.checked;
+            textOptionsElements.forEach(el => {
+                el.style.display = isChecked ? 'flex' : 'none';
+            });
+            livePreviewText.style.display = isChecked ? 'block' : 'none';
+        });
+
+        customTextInput.addEventListener('input', (e) => {
+            livePreviewText.textContent = e.target.value;
+        });
+        textColorPicker.addEventListener('input', (e) => {
+            livePreviewText.style.color = e.target.value;
+        });
+        fontPicker.addEventListener('change', (e) => {
+            livePreviewText.style.fontFamily = e.target.value;
+        });
+
+        stylePicker.addEventListener('change', (e) => {
+            if (e.target.value === 'solid') {
+                color2Box.style.display = 'none';
+                sizeBox.style.display = 'none';
+                labelColor1.textContent = 'Couleur :';
+            } else {
+                color2Box.style.display = 'flex';
+                sizeBox.style.display = 'flex';
+                labelColor1.textContent = 'Couleur 1 :';
+            }
+            updateOverlayStyle();
+        });
+
+        sizePicker.addEventListener('change', updateOverlayStyle);
+        colorPicker1.addEventListener('input', updateOverlayStyle);
+        colorPicker2.addEventListener('input', updateOverlayStyle);
+
+        rangeSize.addEventListener('input', (e) => {
+            const imgElement = imageWrapper.querySelector('img');
+            if (imgElement) {
+                imgElement.style.width = e.target.value + 'px';
+            }
+        });
+
+        function buildPatternCanvas(val, c1, c2, size) {
+            const pCanvas = document.createElement('canvas');
+            const pCtx = pCanvas.getContext('2d');
+
+            if (val === 'stripes') {
+                const step = size;
+                pCanvas.width = step * 2;
+                pCanvas.height = step * 2;
+                
+                pCtx.fillStyle = c1; 
+                pCtx.fillRect(0, 0, pCanvas.width, pCanvas.height);
+                
+                pCtx.fillStyle = c2; 
+                pCtx.fillRect(step / 2, 0, step, pCanvas.height);
+            } else if (val === 'checks') {
+                const step = size;
+                pCanvas.width = step * 2;
+                pCanvas.height = step * 2;
+                
+                pCtx.fillStyle = c1; 
+                pCtx.fillRect(0, 0, pCanvas.width, pCanvas.height);
+                
+                pCtx.fillStyle = c2;
+                pCtx.fillRect(0, 0, step, step);
+                pCtx.fillRect(step, step, step, step);
+            } else if (val === 'dots') {
+                const step = size * 3;
+                pCanvas.width = step * 2;
+                pCanvas.height = step * 2;
+                
+                pCtx.fillStyle = c2;
+                pCtx.fillRect(0, 0, pCanvas.width, pCanvas.height);
+                
+                pCtx.fillStyle = c1;
+                const r = size / 3;
+                
+                for (let x = 0; x <= pCanvas.width; x += step) {
+                    for (let y = 0; y <= pCanvas.height; y += step) {
+                        pCtx.beginPath();
+                        pCtx.arc(x, y, r, 0, Math.PI * 2);
+                        pCtx.arc(x + step/2, y + step/2, r, 0, Math.PI * 2);
+                        pCtx.fill();
+                    }
+                }
+            }
+            return pCanvas;
+        }
+
+        function updateOverlayStyle() {
+            const c1 = colorPicker1.value;
+            const c2 = colorPicker2.value;
+            const val = stylePicker.value;
+            const size = parseInt(sizePicker.value);
+
+            if (val === 'solid') {
+                boothContainer.style.background = c1;
+            } else {
+                const pCanvas = buildPatternCanvas(val, c1, c2, size);
+                const dataURL = pCanvas.toDataURL();
+                boothContainer.style.background = `url(${dataURL}) repeat`;
+            }
+        }
+
+        startBtn.addEventListener('click', async () => {
+            try {
+                // Utilisation de la caméra avant/arrière selon dispo (facingMode)
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: "user" } 
+                });
+                video.srcObject = stream;
+            } catch (error) {
+                console.log("Erreur :", error);
+                alert("Impossible d'accéder à la caméra !");
+            }
+        });
+
+        function wait(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        captureBtn.addEventListener('click', async () => {
+            if (!video.srcObject) {
+                alert("Veuillez d'abord lancer la caméra !");
+                return;
+            }
+
+            captureBtn.disabled = true;
+            resultContainer.style.display = 'none';
+
+            const photoWidth = video.videoWidth;
+            const photoHeight = video.videoHeight;
+            const borderSize = 40; 
+            const gap = 12;        
+            const hasText = enableTextCheck.checked && customTextInput.value.trim() !== "";
+            const bottomExtra = hasText ? 80 : 40; 
+
+            canvas.width = photoWidth + (borderSize * 2);
+            canvas.height = (photoHeight * 4) + (gap * 3) + borderSize + bottomExtra;
+
+            const capturedImages = [];
+
+            for (let i = 0; i < 4; i++) {
+                countdownEl.style.display = 'block';
+                for (let c = 3; c > 0; c--) {
+                    countdownEl.textContent = c;
+                    await wait(1000);
+                }
+                countdownEl.style.display = 'none';
+
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = photoWidth;
+                tempCanvas.height = photoHeight;
+                const tempCtx = tempCanvas.getContext('2d');
+                
+                tempCtx.translate(photoWidth, 0);
+                tempCtx.scale(-1, 1);
+                tempCtx.drawImage(video, 0, 0, photoWidth, photoHeight);
+                
+                capturedImages.push(tempCanvas);
+
+                if (i < 3) await wait(800);
+            }
+
+            const val = stylePicker.value;
+            const c1 = colorPicker1.value;
+            const c2 = colorPicker2.value;
+            const size = parseInt(sizePicker.value);
+
+            if (val === 'solid') {
+                context.fillStyle = c1;
+            } else {
+                const patternCanvas = buildPatternCanvas(val, c1, c2, size);
+                const pattern = context.createPattern(patternCanvas, 'repeat');
+                context.fillStyle = pattern;
+            }
+
+            context.fillRect(0, 0, canvas.width, canvas.height);
+
+            capturedImages.forEach((img, index) => {
+                const yPos = borderSize + index * (photoHeight + gap);
+                context.drawImage(img, borderSize, yPos);
+            });
+
+            if (hasText) {
+                const textString = customTextInput.value;
+                const chosenFont = fontPicker.value;
+                const chosenElement = elementPicker.value;
+                const chosenTextColor = textColorPicker.value;
+
+                context.fillStyle = chosenTextColor;
+                context.font = `bold 34px "${chosenFont}", Arial`;
+                context.textAlign = "center";
+                
+                context.shadowColor = "rgba(0, 0, 0, 0.7)";
+                context.shadowBlur = 4;
+                context.shadowOffsetX = 2;
+                context.shadowOffsetY = 2;
+
+                let fullText = textString;
+                if (chosenElement === 'tree') fullText = "🎄 " + textString + " 🎄";
+                else if (chosenElement === 'snowman') fullText = "☃️ " + textString + " ☃️";
+                else if (chosenElement === 'snowflake') fullText = "❄️ " + textString + " ❄️";
+                else if (chosenElement === 'santa') fullText = "🎅 " + textString + " 🎅";
+                else if (chosenElement === 'dog') fullText = "🐕 " + textString + " 🐕";
+                else if (chosenElement === 'cat') fullText = "🐈 " + textString + " 🐈";
+                else if (chosenElement === 'cake') fullText = "🎂 " + textString + " 🎂";
+                else if (chosenElement === 'heart') fullText = "💖 " + textString + " 💖";
+                else if (chosenElement === 'star') fullText = "⭐ " + textString + " ⭐";
+                else if (chosenElement === 'palm') fullText = "🏝️ " + textString + " 🏝️";
+                else if (chosenElement === 'flower') fullText = "💐 " + textString + " 💐";
+                else if (chosenElement === 'lips') fullText = "💋 " + textString + " 💋";
+
+                const textYPos = canvas.height - 40;
+                context.fillText(fullText, canvas.width / 2, textYPos);
+            }
+
+            currentDataUrl = canvas.toDataURL('image/jpeg', 0.9);
+            imageWrapper.innerHTML = `<img src="${currentDataUrl}" class="photo-result-img" style="width: ${rangeSize.value}px;" alt="Bande photobooth">`;
+
+            resultContainer.style.display = 'flex';
+            captureBtn.disabled = false;
+        });
+
+        downloadBtn.addEventListener('click', () => {
+            const link = document.createElement('a');
+            link.download = 'photobooth-bande.jpg';
+            link.href = currentDataUrl;
+            link.click();
+        });
+
+        printBtn.addEventListener('click', () => {
+            window.print();
+        });
+</script>
+</body>
+</html>
